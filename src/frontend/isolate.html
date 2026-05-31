@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 处方建议隔离舱</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .isolation-cabin {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+            width: 100%;
+            max-width: 560px;
+            overflow: hidden;
+        }
+
+        .cabin-header {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            color: #ffffff;
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cabin-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cabin-header h2::before {
+            content: "🤖";
+        }
+
+        .session-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .ai-suggestion-area {
+            padding: 24px;
+            background: #fafafa;
+            border-bottom: 1px solid #e8e8e8;
+        }
+
+        .suggestion-label {
+            font-size: 12px;
+            color: #8c8c8c;
+            margin-bottom: 12px;
+        }
+
+        .suggestion-card {
+            background: #ffffff;
+            border: 1px solid #d9d9d9;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .suggestion-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .suggestion-row:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-key {
+            color: #666666;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .suggestion-value {
+            color: #262626;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        .severity-high {
+            border-left: 4px solid #ff4d4f;
+        }
+
+        .severity-high .suggestion-value {
+            color: #cf1322;
+        }
+
+        .severity-medium {
+            border-left: 4px solid #faad14;
+        }
+
+        .severity-medium .suggestion-value {
+            color: #d46b08;
+        }
+
+        .severity-low {
+            border-left: 4px solid #52c41a;
+        }
+
+        .severity-low .suggestion-value {
+            color: #389e0d;
+        }
+
+        .action-area {
+            padding: 24px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-confirm {
+            background: #1890ff;
+            color: #ffffff;
+        }
+
+        .btn-confirm:hover {
+            background: #096dd9;
+        }
+
+        .btn-confirm:active {
+            background: #003eb3;
+        }
+
+        .btn-modify {
+            background: #ffffff;
+            color: #595959;
+            border: 1px solid #d9d9d9;
+        }
+
+        .btn-modify:hover {
+            color: #1890ff;
+            border-color: #1890ff;
+        }
+
+        .btn-modify:active {
+            color: #003eb3;
+            border-color: #003eb3;
+        }
+
+        .doctor-info {
+            padding: 16px 24px;
+            background: #fafafa;
+            border-top: 1px solid #e8e8e8;
+            display: flex;
+            gap: 24px;
+            font-size: 13px;
+            color: #8c8c8c;
+        }
+
+        .doctor-info-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .doctor-info-item::before {
+            content: "📋";
+            font-size: 12px;
+        }
+
+        .modify-form {
+            display: none;
+            padding: 24px;
+            border-top: 1px solid #e8e8e8;
+        }
+
+        .modify-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #666666;
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-cancel {
+            background: #ffffff;
+            color: #595959;
+            border: 1px solid #d9d9d9;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .btn-submit-modify {
+            background: #52c41a;
+            color: #ffffff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .response-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+
+        .response-toast.success {
+            background: #52c41a;
+            color: #ffffff;
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .response-toast.error {
+            background: #ff4d4f;
+            color: #ffffff;
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (min-width: 1024px) {
+            .isolation-cabin {
+                max-width: 600px;
+            }
+
+            .suggestion-row {
+                padding: 10px 0;
+            }
+
+            .suggestion-key,
+            .suggestion-value {
+                font-size: 15px;
+            }
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+            }
+
+            .cabin-header {
+                background: #1890ff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .action-area {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="isolation-cabin" id="isolationCabin">
+        <div class="cabin-header">
+            <h2>AI 处方建议确认</h2>
+            <span class="session-badge" id="sessionBadge">会话: --</span>
+        </div>
+
+        <div class="ai-suggestion-area">
+            <div class="suggestion-label">AI 建议内容</div>
+            <div class="suggestion-card" id="suggestionCard">
+                <div class="suggestion-row">
+                    <span class="suggestion-key">药品名称</span>
+                    <span class="suggestion-value" id="drugName">--</span>
+                </div>
+                <div class="suggestion-row">
+                    <span class="suggestion-key">剂量</span>
+                    <span class="suggestion-value" id="dosage">--</span>
+                </div>
+                <div class="suggestion-row">
+                    <span class="suggestion-key">给药途径</span>
+                    <span class="suggestion-value" id="route">--</span>
+                </div>
+                <div class="suggestion-row">
+                    <span class="suggestion-key">频率</span>
+                    <span class="suggestion-value" id="frequency">--</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-area" id="actionArea">
+            <button class="btn btn-confirm" id="btnConfirm">
+                ✅ 采纳
+            </button>
+            <button class="btn btn-modify" id="btnModify">
+                ✏️ 修改
+            </button>
+        </div>
+
+        <div class="modify-form" id="modifyForm">
+            <div class="form-group">
+                <label>药品名称</label>
+                <input type="text" id="modDrugName" placeholder="请输入药品名称">
+            </div>
+            <div class="form-group">
+                <label>剂量</label>
+                <input type="text" id="modDosage" placeholder="请输入剂量">
+            </div>
+            <div class="form-group">
+                <label>给药途径</label>
+                <select id="modRoute">
+                    <option value="">请选择</option>
+                    <option value="口服">口服</option>
+                    <option value="静脉注射">静脉注射</option>
+                    <option value="肌肉注射">肌肉注射</option>
+                    <option value="皮下注射">皮下注射</option>
+                    <option value="外用">外用</option>
+                    <option value="吸入">吸入</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>频率</label>
+                <input type="text" id="modFrequency" placeholder="如：每日3次">
+            </div>
+            <div class="form-actions">
+                <button class="btn-cancel" id="btnCancelModify">取消</button>
+                <button class="btn-submit-modify" id="btnSubmitModify">确认修改</button>
+            </div>
+        </div>
+
+        <div class="doctor-info">
+            <div class="doctor-info-item">
+                <span>医师:</span>
+                <strong id="doctorId">--</strong>
+            </div>
+            <div class="doctor-info-item">
+                <span>科室:</span>
+                <strong id="department">--</strong>
+            </div>
+            <div class="doctor-info-item">
+                <span>时间:</span>
+                <strong id="timestamp">--</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="response-toast" id="responseToast"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        const RETRY_COUNT = 3;
+        const RETRY_INTERVAL_MS = 1000;
+        const LOCALSTORAGE_KEY = 'rx_isolate_pending_audits';
+
+        let currentData = {
+            prescription_id: '',
+            session_id: '',
+            doctor_id: '',
+            department: '',
+            timestamp: '',
+            ai_suggestion: {
+                drug_name: '',
+                dosage: '',
+                route: '',
+                frequency: '',
+                severity: 'medium'
+            }
+        };
+
+        function initFromUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            currentData.prescription_id = params.get('prescription_id') || generateId('RX');
+            currentData.session_id = params.get('session_id') || generateId('SES');
+            currentData.doctor_id = params.get('doctor_id') || 'D10001';
+            currentData.department = params.get('department') || '内科';
+            currentData.timestamp = params.get('timestamp') || new Date().toISOString();
+
+            const drugName = params.get('drug_name');
+            if (drugName) {
+                currentData.ai_suggestion.drug_name = drugName;
+            }
+            const dosage = params.get('dosage');
+            if (dosage) {
+                currentData.ai_suggestion.dosage = dosage;
+            }
+            const route = params.get('route');
+            if (route) {
+                currentData.ai_suggestion.route = route;
+            }
+            const frequency = params.get('frequency');
+            if (frequency) {
+                currentData.ai_suggestion.frequency = frequency;
+            }
+            const severity = params.get('severity');
+            if (severity) {
+                currentData.ai_suggestion.severity = severity;
+            }
+
+            renderUI();
+        }
+
+        function generateId(prefix) {
+            return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 6);
+        }
+
+        function renderUI() {
+            document.getElementById('sessionBadge').textContent = '会话: ' + currentData.session_id;
+            document.getElementById('drugName').textContent = currentData.ai_suggestion.drug_name || '未指定';
+            document.getElementById('dosage').textContent = currentData.ai_suggestion.dosage || '未指定';
+            document.getElementById('route').textContent = currentData.ai_suggestion.route || '未指定';
+            document.getElementById('frequency').textContent = currentData.ai_suggestion.frequency || '未指定';
+            document.getElementById('doctorId').textContent = currentData.doctor_id;
+            document.getElementById('department').textContent = currentData.department;
+            document.getElementById('timestamp').textContent = formatTimestamp(currentData.timestamp);
+
+            const suggestionCard = document.getElementById('suggestionCard');
+            suggestionCard.className = 'suggestion-card severity-' + (currentData.ai_suggestion.severity || 'medium');
+        }
+
+        function formatTimestamp(isoString) {
+            try {
+                const date = new Date(isoString);
+                return date.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            } catch {
+                return isoString;
+            }
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('responseToast');
+            toast.textContent = message;
+            toast.className = 'response-toast ' + type;
+            setTimeout(() => {
+                toast.className = 'response-toast';
+            }, 3000);
+        }
+
+        function handleConfirm() {
+            sendAuditEvent('confirm', null);
+        }
+
+        function handleModifyClick() {
+            document.getElementById('actionArea').style.display = 'none';
+            document.getElementById('modifyForm').classList.add('active');
+            document.getElementById('modDrugName').value = currentData.ai_suggestion.drug_name || '';
+            document.getElementById('modDosage').value = currentData.ai_suggestion.dosage || '';
+            document.getElementById('modRoute').value = currentData.ai_suggestion.route || '';
+            document.getElementById('modFrequency').value = currentData.ai_suggestion.frequency || '';
+        }
+
+        function handleCancelModify() {
+            document.getElementById('actionArea').style.display = 'flex';
+            document.getElementById('modifyForm').classList.remove('active');
+        }
+
+        function handleSubmitModify() {
+            const modification_detail = {
+                original_drug: currentData.ai_suggestion.drug_name,
+                modified_drug: document.getElementById('modDrugName').value,
+                original_dosage: currentData.ai_suggestion.dosage,
+                modified_dosage: document.getElementById('modDosage').value,
+                original_route: currentData.ai_suggestion.route,
+                modified_route: document.getElementById('modRoute').value,
+                original_frequency: currentData.ai_suggestion.frequency,
+                modified_frequency: document.getElementById('modFrequency').value
+            };
+            sendAuditEvent('modify', modification_detail);
+        }
+
+        async function sendAuditEvent(action, modification_detail) {
+            const eventData = {
+                prescription_id: currentData.prescription_id,
+                session_id: currentData.session_id,
+                doctor_id: currentData.doctor_id,
+                timestamp: currentData.timestamp,
+                ai_suggestion: currentData.ai_suggestion,
+                doctor_action: action,
+                modification_detail: modification_detail
+            };
+
+            try {
+                const result = await sendWithRetry(eventData);
+                console.log('Audit logged:', result);
+                showToast(action === 'confirm' ? '已采纳建议' : '已提交修改', 'success');
+                setTimeout(() => {
+                    closeCabin();
+                }, 1000);
+            } catch (error) {
+                console.error('Audit failed:', error);
+                showToast('提交失败，请稍后重试', 'error');
+            }
+        }
+
+        async function sendWithRetry(eventData, retryCount = 0) {
+            try {
+                const response = await fetch(API_BASE + '/audit/prescription', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(eventData)
+                });
+
+                if (response.ok) {
+                    return await response.json();
+                } else {
+                    throw new Error('Server error: ' + response.status);
+                }
+            } catch (error) {
+                if (retryCount < RETRY_COUNT) {
+                    console.log('Retry ' + (retryCount + 1) + '/' + RETRY_COUNT + ' after ' + RETRY_INTERVAL_MS + 'ms');
+                    await sleep(RETRY_INTERVAL_MS);
+                    return sendWithRetry(eventData, retryCount + 1);
+                }
+                // All retries exhausted, save to localStorage for later sync
+                saveToLocalStorage(eventData);
+                throw error;
+            }
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function saveToLocalStorage(eventData) {
+            try {
+                const pending = JSON.parse(localStorage.getItem(LOCALSTORAGE_KEY) || '[]');
+                pending.push(eventData);
+                localStorage.setItem(LOCALSTORAGE_KEY, JSON.stringify(pending));
+                console.log('Event saved to localStorage for later sync');
+            } catch (e) {
+                console.error('Failed to save to localStorage:', e);
+            }
+        }
+
+        async function syncPendingAudits() {
+            try {
+                const pending = JSON.parse(localStorage.getItem(LOCALSTORAGE_KEY) || '[]');
+                if (pending.length === 0) return;
+
+                console.log('Syncing ' + pending.length + ' pending audit events');
+                const remaining = [];
+
+                for (const eventData of pending) {
+                    try {
+                        const response = await fetch(API_BASE + '/audit/prescription', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(eventData)
+                        });
+                        if (!response.ok) {
+                            remaining.push(eventData);
+                        }
+                    } catch (e) {
+                        remaining.push(eventData);
+                    }
+                }
+
+                localStorage.setItem(LOCALSTORAGE_KEY, JSON.stringify(remaining));
+                console.log('Sync complete, ' + remaining.length + ' events remaining');
+            } catch (e) {
+                console.error('Sync failed:', e);
+            }
+        }
+
+        // Try to sync pending audits on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', syncPendingAudits);
+        } else {
+            syncPendingAudits();
+        }
+
+        function closeCabin() {
+            if (window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'isolation_cabin_result',
+                    prescription_id: currentData.prescription_id,
+                    session_id: currentData.session_id,
+                    action: currentData.doctor_action || 'confirm'
+                }, '*');
+            }
+            console.log('Cabin closed');
+        }
+
+        function notifyParentHeight() {
+            if (window.parent !== window) {
+                const cabin = document.getElementById('isolationCabin');
+                if (cabin) {
+                    const height = cabin.scrollHeight;
+                    window.parent.postMessage({
+                        type: 'cabin_height_change',
+                        height: height
+                    }, '*');
+                }
+            }
+        }
+
+        function setupResizeObserver() {
+            if (typeof ResizeObserver !== 'undefined') {
+                const cabin = document.getElementById('isolationCabin');
+                if (cabin) {
+                    const observer = new ResizeObserver(function(entries) {
+                        notifyParentHeight();
+                    });
+                    observer.observe(cabin);
+                }
+            }
+        }
+
+        document.getElementById('btnConfirm').addEventListener('click', handleConfirm);
+        document.getElementById('btnModify').addEventListener('click', handleModifyClick);
+        document.getElementById('btnCancelModify').addEventListener('click', handleCancelModify);
+        document.getElementById('btnSubmitModify').addEventListener('click', handleSubmitModify);
+
+        window.addEventListener('message', function(event) {
+            if (event.data && event.data.type === 'init_prescription') {
+                currentData.prescription_id = event.data.prescription_id || currentData.prescription_id;
+                currentData.session_id = event.data.session_id || currentData.session_id;
+                currentData.doctor_id = event.data.doctor_id || currentData.doctor_id;
+                currentData.department = event.data.department || currentData.department;
+                currentData.timestamp = event.data.timestamp || currentData.timestamp;
+                if (event.data.ai_suggestion) {
+                    currentData.ai_suggestion = { ...currentData.ai_suggestion, ...event.data.ai_suggestion };
+                }
+                renderUI();
+            }
+        });
+
+        initFromUrlParams();
+        setupResizeObserver();
+        notifyParentHeight();
+    </script>
+</body>
+</html>

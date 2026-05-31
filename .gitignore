@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+.venv/
+venv/
+ENV/
+env/
+
+# Node
+node_modules/
+
+# Build
+dist/
+build/
+coverage/
+*.egg-info/
+
+# Next.js
+.next/
+.nuxt/
+
+# Rust
+target/
+
+# Logs & Temp
+logs/
+tmp/
+temp/
+*.log
+*.tmp
+*.temp
+.cache/
+
+# Cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific (do not commit runtime data)
+.env
+data/*.jsonl
+data/*.db
+score.json
+
+# Keep sample data
+!data/sample_prescriptions.jsonl
+!data/sample_audit_log.jsonl

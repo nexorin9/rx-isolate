@@ -1,0 +1,39 @@
+# Rx-Isolate Docker Compose
+# 处方AI「隔离舱」一键部署配置
+
+services:
+  rx-isolate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rx-isolate
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist audit logs and database
+      - ./data:/data
+      # Optional: mount config file for runtime overrides
+      # - ./config.yaml:/app/config.yaml:ro
+    environment:
+      # Database path (inside container)
+      - DB_PATH=/data/audit.db
+      # Log level
+      - LOG_LEVEL=INFO
+      # LLM Configuration (set via .env or here)
+      # - LLM_API_KEY=your_api_key_here
+      # - LLM_API_BASE=https://api.openai.com/v1
+      # Suspicious threshold
+      - SUSPICIOUS_THRESHOLD_SECONDS=3
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - rx-isolate-net
+
+networks:
+  rx-isolate-net:
+    driver: bridge

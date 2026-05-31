@@ -1,0 +1,26 @@
+# Rx-Isolate Configuration
+# 处方AI「隔离舱」配置文件
+
+# ========== 可疑案例检测 ==========
+# 时间差阈值（秒），小于此值视为可疑（跳过复核）
+threshold_seconds: 3
+
+# ========== 缓存配置 ==========
+# 采纳率统计缓存 TTL（秒）
+cache_ttl_seconds: 60
+
+# ========== 日志配置 ==========
+# 日志级别：DEBUG, INFO, WARNING, ERROR
+log_level: INFO
+
+# ========== LLM 配置 ==========
+# 是否启用 LLM 差异摘要功能
+enable_llm_summary: true
+
+# ========== 医院信息 ==========
+# 医院名称（用于报表标题）
+hospital_name: 某医院
+
+# ========== 配置优先级 ==========
+# config.yaml > .env > 代码默认值
+# 即：优先读取 config.yaml，如无则读 .env，最后用代码默认值
